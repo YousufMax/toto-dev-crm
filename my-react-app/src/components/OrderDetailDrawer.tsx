@@ -15,15 +15,18 @@ import {
   Edit3, 
   Trash2,
   CheckCircle,
-  ExternalLink
+  ExternalLink,
+  FileCheck2
 } from 'lucide-react';
-import { Order, Payout, AuditLog, OrderPaymentStatus, OrderDeliveryStatus } from '../types';
+import { Order, Payout, AuditLog, OrderPaymentStatus, OrderDeliveryStatus, OfficialDocument } from '../types';
 import { PaymentBadge, DeliveryBadge, SourceBadge } from './Badges';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { calculateDeadlineInfo } from '../utils/deadlines';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
+import { OfficialDocumentModal } from './OfficialDocumentModal';
+import { getPublicVerifyUrl } from '../utils/documentCodes';
 
 interface OrderDetailDrawerProps {
   orderId: string | null;
@@ -43,6 +46,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
   userRole,
 }) => {
   const { user: currentUser } = useAuth();
+  const [issuedDoc, setIssuedDoc] = useState<OfficialDocument | null>(null);
+  const [issuingDoc, setIssuingDoc] = useState(false);
   const isSuperAdmin = Boolean(
     currentUser?.isPrimarySuperAdmin ||
     currentUser?.role === 'Super Admin' ||
@@ -222,12 +227,50 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                   <DollarSign className="h-4 w-4 text-emerald-400" />
                   Financial Summary
                 </h3>
-                <button
-                  onClick={() => setIsEditingPayment(!isEditingPayment)}
-                  className="text-xs text-blue-400 hover:text-blue-300 font-medium"
-                >
-                  {isEditingPayment ? 'Cancel' : 'Update Payment'}
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={issuingDoc}
+                    onClick={async () => {
+                      setIssuingDoc(true);
+                      try {
+                        const res = await api.createDocument({
+                          documentType: order.dueAmount === 0 ? 'Payment Receipt' : 'Order Invoice',
+                          documentTitle: `${order.dueAmount === 0 ? 'Official Payment Receipt' : 'Official Order Invoice'} — ${order.id}`,
+                          referenceOrderId: order.id,
+                          recipientName: order.clientName,
+                          verifyBaseUrl: getPublicVerifyUrl('').replace(/\/verify\/?$/, ''),
+                          documentData: {
+                            serviceName: order.serviceName,
+                            quantityUnit: order.quantityUnit,
+                            totalAmount: order.totalAmount,
+                            paidAmount: order.paidAmount,
+                            dueAmount: order.dueAmount,
+                            paymentMethod: order.paymentMethod,
+                            paymentStatus: order.paymentStatus,
+                            deliveryStatus: order.deliveryStatus,
+                            salesRep: order.salesRep,
+                          },
+                        });
+                        setIssuedDoc(res.document);
+                      } catch (err: any) {
+                        alert(err.message || 'Failed to generate official document');
+                      } finally {
+                        setIssuingDoc(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#8b7dff]/40 bg-[#8b7dff]/15 px-2.5 py-1 text-xs font-semibold text-[#a59bff] hover:bg-[#8b7dff]/25 transition-colors disabled:opacity-50"
+                  >
+                    <FileCheck2 className="h-3.5 w-3.5" />
+                    <span>{issuingDoc ? 'Generating...' : 'Official PDF / QR'}</span>
+                  </button>
+                  <button
+                    onClick={() => setIsEditingPayment(!isEditingPayment)}
+                    className="text-xs text-blue-400 hover:text-blue-300 font-medium"
+                  >
+                    {isEditingPayment ? 'Cancel' : 'Update Payment'}
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -544,6 +587,8 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
           moduleName="Sales Order"
         />
       )}
+      {/* Official Document Modal (1-Page PDF, Print, QR) */}
+      <OfficialDocumentModal document={issuedDoc} onClose={() => setIssuedDoc(null)} />
     </div>
   );
 };

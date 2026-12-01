@@ -10,7 +10,10 @@ import {
   Role,
   Employee,
   HourlyReportItem, 
-  EmployeePerformance 
+  EmployeePerformance,
+  OfficialDocument,
+  DocumentVerificationLog,
+  PublicVerificationResponse
 } from './types';
 
 let currentUserName = 'MD Yousuf Ali';
@@ -315,5 +318,38 @@ export const api = {
   getAuditLogs: (params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(params).toString();
     return request<{ logs: AuditLog[]; count: number }>(`/api/audit?${qs}`);
+  },
+
+  // Official Documents & Verification
+  getDocuments: () => request<{ documents: OfficialDocument[] }>('/api/documents'),
+  getDocumentLogs: (id: string) => request<{ logs: DocumentVerificationLog[] }>(`/api/documents/${id}/logs`),
+  createDocument: (payload: {
+    documentType: string;
+    documentTitle: string;
+    referenceOrderId?: string | null;
+    recipientName: string;
+    documentData?: Record<string, any>;
+    expiryDate?: string | null;
+    verifyBaseUrl?: string;
+  }) =>
+    request<{ document: OfficialDocument }>('/api/documents', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateDocumentStatus: (
+    id: string,
+    payload: { status?: 'Active' | 'Revoked' | 'Cancelled'; revokedReason?: string | null; expiryDate?: string | null }
+  ) =>
+    request<{ document: OfficialDocument }>(`/api/documents/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteDocument: (id: string) =>
+    request<{ message: string }>(`/api/documents/${id}`, {
+      method: 'DELETE',
+    }),
+  verifyDocumentPublic: async (verificationCode: string): Promise<PublicVerificationResponse> => {
+    const res = await fetch(`${API_BASE}/api/verify/${encodeURIComponent(verificationCode.trim())}`);
+    return res.json();
   },
 };

@@ -1,15 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --bg-app: #0b0f17;
-  --text-main: #f8fafc;
+  --bg-app: #09090b;
+  --text-main: #f2f2f4;
 }
 
 html.dark,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-app: #0b0f17;
-  --text-main: #f8fafc;
+  --bg-app: #09090b;
+  --text-main: #f2f2f4;
+
+  /* CreatorDashboard Obsidian & Violet Theme Overrides */
+  --color-slate-950: #09090b;
+  --color-slate-900: #111113;
+  --color-slate-800: rgba(255, 255, 255, 0.08);
+  --color-slate-700: rgba(255, 255, 255, 0.13);
+  --color-blue-600: #8b7dff;
+  --color-blue-500: #9d91ff;
+  --color-blue-400: #a59bff;
+  --color-emerald-400: #34d399;
+  --color-rose-400: #fb7185;
 }
 
 html.light,
@@ -54,6 +65,24 @@ html.light,
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+@keyframes cd-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cd-ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes cd-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.cd-in { animation: cd-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.cd-ping { animation: cd-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+.cd-grow { transform-origin: 0 50%; animation: cd-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.cd-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.cd-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 8px; }
 
 /* Light Mode Overrides for text readability & forms */
 html.light .text-white {
@@ -197,4 +226,45 @@ html.light .shadow-lg {
 }
 .dark ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.7);
+}
+
+/* Official A4 Document Print System */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .official-print-sheet,
+  .official-print-sheet * {
+    visibility: visible !important;
+  }
+
+  .official-print-sheet {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 190mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

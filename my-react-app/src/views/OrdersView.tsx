@@ -15,9 +15,12 @@ import {
   Trash2,
   Clock,
   Flame,
-  AlertTriangle
+  AlertTriangle,
+  FileText
 } from 'lucide-react';
-import { Order, OrderPaymentStatus, OrderDeliveryStatus } from '../types';
+import { Order, OrderPaymentStatus, OrderDeliveryStatus, OfficialDocument } from '../types';
+import { OfficialDocumentModal } from '../components/OfficialDocumentModal';
+import { getPublicVerifyUrl } from '../utils/documentCodes';
 import { PaymentBadge, DeliveryBadge, SourceBadge } from '../components/Badges';
 import { formatCurrency, formatDate, exportToCSV } from '../utils/formatters';
 import { api } from '../api';
@@ -25,6 +28,8 @@ import { useAuth } from '../context/AuthContext';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import { DeadlineControlCenter, DeadlineQuickFilter } from '../components/DeadlineControlCenter';
 import { calculateDeadlineInfo, getDhakaNow, isActiveOrder } from '../utils/deadlines';
+import { ContourLineChart } from '../components/ui/countour-line-chart';
+import { bdtTickFormatter, buildSalesContourData } from '../utils/contourAnalytics';
 
 interface OrdersViewProps {
   onSelectOrder: (order: Order) => void;
@@ -49,6 +54,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<OfficialDocument | null>(null);
+  const [issuingOrderId, setIssuingOrderId] = useState<string | null>(null);
 
   // Live Timer grounded in Asia/Dhaka (updates every 30s locally with 0 API calls)
   const [nowDhaka, setNowDhaka] = useState<Date>(() => getDhakaNow());
@@ -61,6 +68,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
   // Control Center Quick Filter State
   const [deadlineFilter, setDeadlineFilter] = useState<DeadlineQuickFilter>('all');
+  const [salesChartMode, setSalesChartMode] = useState<'daily' | 'hourly'>('daily');
 
   // Filters
   const [search, setSearch] = useState('');
@@ -257,7 +265,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       />
 
       {/* Financial Bar of Current Active Filter */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
           <span className="text-[11px] text-slate-400 block">Filtered Booked Sales</span>
           <span className="text-base font-bold text-blue-400">{formatCurrency(totalFilteredSales)}</span>
@@ -271,6 +279,42 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           <span className="text-base font-bold text-rose-400">{formatCurrency(totalFilteredDue)}</span>
         </div>
       </div>
+
+      {/* Module A: Sales & Hourly Revenue Contour Analytics */}
+      <ContourLineChart
+        title={salesChartMode === 'daily' ? 'Sales & Revenue Trajectory' : '24-Hour Sales Velocity (Asia/Dhaka)'}
+        subtitle={
+          salesChartMode === 'daily'
+            ? 'Booked Sales vs Cash Collected vs Outstanding Receivables'
+            : 'Hourly order booking & cash collection distribution across 24 hours'
+        }
+        topLabel="Booked Sales"
+        secondaryLabel="Cash Collected"
+        baseLabel="Receivable Due"
+        valueFormatter={(val) => formatCurrency(val)}
+        tickFormatter={bdtTickFormatter}
+        csvFilename={`module_a_sales_${salesChartMode}.csv`}
+        heightClassName="h-[260px]"
+        data={buildSalesContourData(filteredOrders, salesChartMode)}
+        headerActions={
+          <div className="inline-flex rounded-full border border-white/12 bg-[#0d0f17]/90 p-0.5 text-[11px]">
+            {(['daily', 'hourly'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setSalesChartMode(mode)}
+                className={`cursor-pointer rounded-full px-3 py-1 font-medium capitalize transition-colors ${
+                  salesChartMode === mode
+                    ? 'bg-[#d4a338]/25 text-[#ebd08b]'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {mode === 'daily' ? 'Daily Trend' : 'Hourly (24h)'}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {/* Combinable Multi-Filter Bar */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 flex flex-wrap items-center justify-between gap-3">
@@ -396,45 +440,41 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         </div>
       )}
 
-      {/* Main Orders Data Table with Live Deadlines */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 bg-slate-950/80 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+      {/* Main Orders Data Table — Apple Pro Design */}
+      <div className="rounded-[20px] border border-white/[0.08] bg-[#111113]/95 backdrop-blur-xl overflow-hidden shadow-[0_12px_40px_-12px_rgba(0,0,0,0.65)]">
+        <div className="overflow-x-auto cd-scroll">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="border-b border-white/[0.07] bg-white/[0.02] text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/45">
               <tr>
-                <th className="py-3 px-3 w-8 text-center">
-                  <button onClick={handleSelectAll}>
+                <th className="py-3.5 pl-4 pr-2 w-10 text-center">
+                  <button onClick={handleSelectAll} className="inline-flex items-center justify-center">
                     {selectedIds.length === filteredOrders.length && filteredOrders.length > 0 ? (
-                      <CheckSquare className="h-4 w-4 text-blue-400" />
+                      <CheckSquare className="h-4 w-4 text-[#8b7dff]" />
                     ) : (
-                      <Square className="h-4 w-4 text-slate-600" />
+                      <Square className="h-4 w-4 text-white/25 hover:text-white/50 transition-colors" />
                     )}
                   </button>
                 </th>
-                <th className="py-3 px-3">Order ID</th>
-                <th className="py-3 px-3">Client / Brand</th>
-                <th className="py-3 px-3">Service</th>
-                <th className="py-3 px-3">Sales Rep</th>
-                <th className="py-3 px-3">Target Deadline</th>
-                <th className="py-3 px-3">Time Remaining</th>
-                <th className="py-3 px-3 text-right">Total (BDT)</th>
-                <th className="py-3 px-3 text-right">Due / Paid</th>
-                <th className="py-3 px-3">Payment</th>
-                <th className="py-3 px-3">Delivery Status</th>
-                <th className="py-3 px-3">Source</th>
-                {isSuperAdmin && <th className="py-3 px-3 text-center">Action</th>}
+                <th className="py-3.5 px-3 whitespace-nowrap">Order</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Client &amp; Service</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Rep</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Schedule</th>
+                <th className="py-3.5 px-3 text-right whitespace-nowrap">Financials</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Status</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Source</th>
+                <th className="py-3.5 pl-3 pr-4 text-right whitespace-nowrap">PDF / Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300">
+            <tbody className="divide-y divide-white/[0.05] text-[#f2f2f4]/85">
               {loading ? (
                 <tr>
-                  <td colSpan={isSuperAdmin ? 13 : 12} className="py-12 text-center text-slate-500">
+                  <td colSpan={9} className="py-12 text-center text-white/40">
                     Loading orders from database...
                   </td>
                 </tr>
               ) : filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={isSuperAdmin ? 13 : 12} className="py-12 text-center text-slate-500">
+                  <td colSpan={9} className="py-12 text-center text-white/40">
                     No orders found matching the filter criteria.
                   </td>
                 </tr>
@@ -447,107 +487,144 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     <tr
                       key={order.id}
                       onClick={() => onSelectOrder(order)}
-                      className={`hover:bg-slate-800/50 cursor-pointer transition-colors ${
-                        isSelected ? 'bg-blue-950/20' : ''
+                      className={`group hover:bg-white/[0.035] cursor-pointer transition-colors ${
+                        isSelected ? 'bg-[#8b7dff]/[0.08]' : ''
                       }`}
                     >
-                      <td className="py-3 px-3 text-center" onClick={e => handleToggleSelect(order.id, e)}>
+                      <td className="py-3.5 pl-4 pr-2 text-center" onClick={e => handleToggleSelect(order.id, e)}>
                         {isSelected ? (
-                          <CheckSquare className="h-4 w-4 text-blue-400 mx-auto" />
+                          <CheckSquare className="h-4 w-4 text-[#8b7dff] mx-auto" />
                         ) : (
-                          <Square className="h-4 w-4 text-slate-600 mx-auto" />
+                          <Square className="h-4 w-4 text-white/25 group-hover:text-white/45 mx-auto transition-colors" />
                         )}
                       </td>
-                      <td className="py-3 px-3 font-mono font-bold text-blue-400">
-                        {order.id}
-                      </td>
-                      <td className="py-3 px-3">
-                        <span className="font-semibold text-slate-100 block">{order.clientName}</span>
-                        <span className="text-[10px] text-slate-500">{order.clientContact || 'No contact'}</span>
-                      </td>
-                      <td className="py-3 px-3">
-                        <span className="text-slate-200 block">{order.serviceName}</span>
-                        <span className="text-[10px] text-slate-500">{order.quantityUnit}</span>
-                      </td>
-                      <td className="py-3 px-3 text-slate-300 font-medium">
-                        {order.salesRep}
+
+                      {/* Order ID */}
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <span className="inline-flex items-center rounded-lg border border-[#8b7dff]/25 bg-[#8b7dff]/10 px-2 py-1 font-mono text-[11.5px] font-semibold text-[#a59bff] whitespace-nowrap">
+                          {order.id}
+                        </span>
                       </td>
 
-                      {/* Target Deadline */}
-                      <td className="py-3 px-3 whitespace-nowrap">
+                      {/* Client & Service Combined */}
+                      <td className="py-3.5 px-3 min-w-[170px]">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-white truncate max-w-[160px]">{order.clientName}</span>
+                          {order.clientContact && (
+                            <span className="text-[10.5px] text-white/40 font-mono whitespace-nowrap">{order.clientContact}</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-white/50 mt-0.5 truncate max-w-[220px]">
+                          {order.serviceName || 'Custom Service'} &bull; {order.quantityUnit}
+                        </div>
+                      </td>
+
+                      {/* Sales Rep */}
+                      <td className="py-3.5 px-3 whitespace-nowrap text-white/75 font-medium">
+                        {order.salesRep || '—'}
+                      </td>
+
+                      {/* Schedule & Live Countdown */}
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         {order.targetDeadline ? (
-                          <div>
-                            <span className="font-medium text-slate-200 block text-[11px]">
+                          <div className="flex flex-col gap-1">
+                            <span className="font-medium text-white/85 text-[11px] tabular-nums">
                               {order.targetDeadline}
                             </span>
-                            <span className={`text-[10px] font-semibold ${deadline.colorClass.text}`}>
-                              {deadline.state}
-                            </span>
+                            {deadline.hasDeadline && (
+                              <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold border whitespace-nowrap ${deadline.colorClass.badge}`}>
+                                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${deadline.colorClass.dot}`} />
+                                {deadline.timeRemainingStr}
+                              </span>
+                            )}
                           </div>
                         ) : (
-                          <span className="text-[10px] text-slate-500 italic">Open</span>
-                        )}
-                      </td>
-
-                      {/* Time Remaining Live Countdown */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        {deadline.hasDeadline ? (
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border ${deadline.colorClass.badge}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${deadline.colorClass.dot}`} />
-                            {deadline.timeRemainingStr}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-slate-500">—</span>
+                          <span className="text-[11px] text-white/35 italic">Open Schedule</span>
                         )}
                       </td>
 
                       {/* Financials */}
-                      <td className="py-3 px-3 text-right font-bold text-slate-100">
-                        {formatCurrency(order.totalAmount)}
-                      </td>
-                      <td className="py-3 px-3 text-right">
+                      <td className="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">
+                        <div className="font-semibold text-[13px] text-white">
+                          {formatCurrency(order.totalAmount)}
+                        </div>
                         {order.dueAmount > 0 ? (
-                          <div>
-                            <span className="font-bold text-rose-400 block text-[11px]">
-                              {formatCurrency(order.dueAmount)} Due
-                            </span>
-                            <span className="text-[10px] text-emerald-400">
-                              Paid: {formatCurrency(order.paidAmount)}
-                            </span>
+                          <div className="text-[10.5px] mt-0.5 whitespace-nowrap">
+                            <span className="font-semibold text-rose-400">{formatCurrency(order.dueAmount)} due</span>
+                            <span className="text-white/35 mx-1">&middot;</span>
+                            <span className="text-emerald-400">{formatCurrency(order.paidAmount)} paid</span>
                           </div>
                         ) : (
-                          <div>
-                            <span className="font-semibold text-emerald-400 block text-[11px]">
-                              Paid In Full
-                            </span>
-                            <span className="text-[10px] text-slate-500">
-                              {formatCurrency(order.paidAmount)}
-                            </span>
+                          <div className="text-[10.5px] font-medium text-emerald-400 mt-0.5 whitespace-nowrap">
+                            Paid in full
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3 px-3">
-                        <PaymentBadge status={order.paymentStatus} />
+                      {/* Payment + Delivery Status */}
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
+                          <PaymentBadge status={order.paymentStatus} />
+                          <DeliveryBadge status={order.deliveryStatus} />
+                        </div>
                       </td>
-                      <td className="py-3 px-3">
-                        <DeliveryBadge status={order.deliveryStatus} />
-                      </td>
-                      <td className="py-3 px-3">
+
+                      {/* Source */}
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         <SourceBadge source={order.source} />
                       </td>
-                      {isSuperAdmin && (
-                        <td className="py-3 px-3 text-center" onClick={e => e.stopPropagation()}>
+
+                      <td className="py-3.5 pl-3 pr-4 text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => setOrderToDelete(order)}
-                            title="Super Admin: Permanently Delete Order"
-                            className="rounded-lg p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 transition-colors"
+                            disabled={issuingOrderId === order.id}
+                            onClick={async () => {
+                              setIssuingOrderId(order.id);
+                              try {
+                                const res = await api.createDocument({
+                                  documentType: order.dueAmount === 0 ? 'Payment Receipt' : 'Order Invoice',
+                                  documentTitle: `${order.dueAmount === 0 ? 'Official Payment Receipt' : 'Official Order Invoice'} — ${order.id}`,
+                                  referenceOrderId: order.id,
+                                  recipientName: order.clientName,
+                                  verifyBaseUrl: getPublicVerifyUrl('').replace(/\/verify\/?$/, ''),
+                                  documentData: {
+                                    serviceName: order.serviceName,
+                                    quantityUnit: order.quantityUnit,
+                                    totalAmount: order.totalAmount,
+                                    paidAmount: order.paidAmount,
+                                    dueAmount: order.dueAmount,
+                                    paymentMethod: order.paymentMethod,
+                                    paymentStatus: order.paymentStatus,
+                                    deliveryStatus: order.deliveryStatus,
+                                    salesRep: order.salesRep,
+                                  },
+                                });
+                                setPdfDoc(res.document);
+                              } catch (err: any) {
+                                alert(err.message || 'Failed to generate PDF');
+                              } finally {
+                                setIssuingOrderId(null);
+                              }
+                            }}
+                            title="1-Click Official PDF / Print / QR"
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#8b7dff]/30 bg-[#8b7dff]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#a59bff] hover:bg-[#8b7dff]/20 transition-all disabled:opacity-50"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <FileText className="h-3.5 w-3.5" />
+                            <span>{issuingOrderId === order.id ? '...' : 'PDF'}</span>
                           </button>
-                        </td>
-                      )}
+                          {isSuperAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => setOrderToDelete(order)}
+                              title="Super Admin: Permanently Delete Order"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-white/40 hover:border-rose-500/25 hover:bg-rose-500/10 hover:text-rose-400 transition-all"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })
@@ -569,6 +646,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           moduleName="Sales Order"
         />
       )}
+      {/* 1-Click Official Document / PDF / Print Modal */}
+      <OfficialDocumentModal document={pdfDoc} onClose={() => setPdfDoc(null)} />
     </div>
   );
 };

@@ -11,7 +11,8 @@ import {
   Settings,
   Shield,
   UserCog,
-  Sliders
+  Sliders,
+  FileCheck2
 } from 'lucide-react';
 import { UserRole } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +23,7 @@ export type NavigationTab =
   | 'orders'
   | 'expenses'
   | 'payouts'
+  | 'documents'
   | 'employees'
   | 'relationships'
   | 'audit'
@@ -36,6 +38,8 @@ interface SidebarProps {
   ordersCount?: number;
   expensesCount?: number;
   payoutsCount?: number;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -44,6 +48,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ordersCount,
   expensesCount,
   payoutsCount,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
   const { hasPermission } = useAuth();
 
@@ -97,6 +103,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       visible: canPayouts,
     },
     {
+      id: 'documents' as NavigationTab,
+      label: 'Official Documents',
+      icon: <FileCheck2 className="h-4 w-4" />,
+      visible: canDashboard || canOrders || canExpenses || canPayouts || canReports || canSettings,
+    },
+    {
       section: 'OPERATIONS & TELEMETRY',
       visible: canEmployees || canOrders || canPayouts,
     },
@@ -143,73 +155,88 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="w-64 flex-shrink-0 border-r border-slate-800 bg-slate-950 flex flex-col justify-between p-3 min-h-[calc(100vh-4rem)]">
-      <div className="space-y-1">
-        {navItems.map((item, idx) => {
-          if (!item.visible) return null;
+    <>
+      {isMobileOpen && (
+        <div
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm md:hidden"
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex-shrink-0 border-r border-white/[0.07] bg-[#09090b] flex flex-col justify-between p-3 overflow-y-auto transition-transform duration-200 md:static md:translate-x-0 md:min-h-[calc(100vh-4rem)] ${
+          isMobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="space-y-1">
+          {navItems.map((item, idx) => {
+            if (!item.visible) return null;
 
-          if ('section' in item) {
+            if ('section' in item) {
+              return (
+                <div key={idx} className="pt-4 pb-1 px-3">
+                  <p className="text-[10px] font-bold tracking-wider uppercase text-[#f2f2f4]/35">
+                    {item.section}
+                  </p>
+                </div>
+              );
+            }
+
+            const isActive = currentTab === item.id;
             return (
-              <div key={idx} className="pt-4 pb-1 px-3">
-                <p className="text-[10px] font-bold tracking-wider uppercase text-slate-500">
-                  {item.section}
-                </p>
-              </div>
+              <button
+                key={item.id}
+                onClick={() => {
+                  onSelectTab(item.id);
+                  onCloseMobile?.();
+                }}
+                className={`flex w-full items-center justify-between rounded-[11px] px-3 py-2 text-xs font-medium transition-all ${
+                  isActive
+                    ? 'bg-[#8b7dff]/15 text-[#f2f2f4] border border-[#8b7dff]/35 shadow-[0_0_0_1px_rgba(139,125,255,0.18)] font-semibold'
+                    : 'text-[#f2f2f4]/60 border border-transparent hover:bg-white/[0.04] hover:text-[#f2f2f4]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className={isActive ? 'text-[#8b7dff]' : 'text-[#f2f2f4]/50'}>
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </div>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold font-mono ${
+                    isActive ? 'bg-[#8b7dff] text-white' : 'bg-white/[0.07] text-[#f2f2f4]/60'
+                  }`}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
             );
-          }
+          })}
+        </div>
 
-          const isActive = currentTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-all ${
-                isActive
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-semibold'
-                  : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span className={isActive ? 'text-white' : 'text-slate-400'}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </div>
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  isActive ? 'bg-blue-700 text-white' : 'bg-slate-800 text-slate-400'
-                }`}>
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Bottom Footer Info */}
-      <div className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-3 mt-4 space-y-2">
-        <div className="flex items-center gap-2 pb-2 border-b border-slate-800/60">
-          <img
-            src="https://cdn.jsdelivr.net/gh/YousufMax/image-server-001@main/toto%20new%20new%20logo.jpg"
-            alt="TOTO Dev"
-            className="h-6 w-6 rounded-lg object-cover border border-slate-700/50"
-          />
-          <span className="text-[11px] font-bold text-white tracking-tight">TOTO Dev OS</span>
+        {/* Bottom Footer Info */}
+        <div className="rounded-[14px] border border-white/[0.07] bg-[#111113] p-3 mt-4 space-y-2">
+          <div className="flex items-center gap-2 pb-2 border-b border-white/[0.06]">
+            <img
+              src="https://cdn.jsdelivr.net/gh/YousufMax/image-server-001@main/toto%20new%20new%20logo.jpg"
+              alt="TOTO Dev"
+              className="h-6 w-6 rounded-lg object-cover border border-white/10"
+            />
+            <span className="text-[11px] font-bold text-[#f2f2f4] tracking-tight">TOTO Dev OS</span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-[#f2f2f4]/50">
+            <span>Timezone:</span>
+            <span className="font-semibold text-[#f2f2f4]/80">Asia/Dhaka</span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-[#f2f2f4]/50">
+            <span>Currency:</span>
+            <span className="font-semibold text-[#f2f2f4]/80">BDT (৳)</span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-[#f2f2f4]/50">
+            <span>Storage:</span>
+            <span className="font-semibold text-[#34d399]">Google Sheets</span>
+          </div>
         </div>
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span>Timezone:</span>
-          <span className="font-semibold text-slate-300">Asia/Dhaka</span>
-        </div>
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span>Currency:</span>
-          <span className="font-semibold text-slate-300">BDT (৳)</span>
-        </div>
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span>Storage:</span>
-          <span className="font-semibold text-emerald-400">Google Sheets</span>
-        </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 };

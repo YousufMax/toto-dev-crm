@@ -15,9 +15,12 @@ import { auditRouter } from './routes/audit.js';
 import { usersRouter } from './routes/users.js';
 import { rolesRouter } from './routes/roles.js';
 import { employeesRouter } from './routes/employees.js';
+import { documentsRouter } from './routes/documents.js';
+import { verifyRouter } from './routes/verify.js';
 import { authenticate } from './middleware/auth.js';
 import { postgresAuthRepo } from './db/authRepo.js';
 import { postgresBusinessRepo } from './db/businessRepo.js';
+import { postgresDocsRepo } from './db/documentsRepo.js';
 import { query } from './db/postgres.js';
 import { store, DEFAULT_ROLES, DEFAULT_EMPLOYEES, DEFAULT_USERS } from './db/store.js';
 import { googleSheetsService } from './services/sheets.js';
@@ -95,6 +98,8 @@ app.use('/api/search', searchRouter);
 app.use('/api/sync', syncRouter);
 app.use('/api/telegram', telegramRouter);
 app.use('/api/audit', auditRouter);
+app.use('/api/documents', documentsRouter);
+app.use('/api/verify', verifyRouter);
 // Serve static frontend files if built
 const clientDistPath = path.resolve(__dirname, '../../my-react-app/dist');
 app.use(express.static(clientDistPath));
@@ -129,6 +134,8 @@ app.listen(PORT, async () => {
         await postgresAuthRepo.migrateInitialData(DEFAULT_ROLES, DEFAULT_EMPLOYEES, DEFAULT_USERS, store.getUsersWithCredentials());
         // Initialize PostgreSQL business tables (orders, expenses, payouts, sequences)
         await postgresBusinessRepo.initSchema();
+        // Initialize Official Documents & Verification Logs tables
+        await postgresDocsRepo.initSchema();
         // Sync deleted records tombstone registry from PostgreSQL into store memory
         await store.syncDeletedRecordsFromDb();
         // Sync active business records from PostgreSQL into store memory

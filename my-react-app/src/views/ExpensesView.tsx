@@ -9,14 +9,19 @@ import {
   ExternalLink,
   DollarSign,
   Layers,
-  Trash2
+  Trash2,
+  FileText
 } from 'lucide-react';
-import { Expense } from '../types';
+import { Expense, OfficialDocument } from '../types';
+import { OfficialDocumentModal } from '../components/OfficialDocumentModal';
+import { getPublicVerifyUrl } from '../utils/documentCodes';
 import { ApprovalBadge, SourceBadge } from '../components/Badges';
 import { formatCurrency, formatDate, exportToCSV } from '../utils/formatters';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
+import { ContourLineChart } from '../components/ui/countour-line-chart';
+import { bdtTickFormatter, buildExpensesContourData } from '../utils/contourAnalytics';
 
 interface ExpensesViewProps {
   onOpenNewExpense: () => void;
@@ -41,6 +46,9 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<OfficialDocument | null>(null);
+  const [issuingPdf, setIssuingPdf] = useState(false);
+  const [expenseChartMode, setExpenseChartMode] = useState<'daily' | 'hourly'>('daily');
 
   // Filters
   const [search, setSearch] = useState('');
@@ -147,7 +155,41 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={issuingPdf}
+            onClick={async () => {
+              setIssuingPdf(true);
+              try {
+                const res = await api.createDocument({
+                  documentType: 'Expense Report',
+                  documentTitle: `Official Expense Summary (${expenses.length} Records)`,
+                  recipientName: currentUser?.name || 'TOTO Finance',
+                  verifyBaseUrl: getPublicVerifyUrl('').replace(/\/verify\/?$/, ''),
+                  documentData: {
+                    serviceName: `Filtered Expense Report (${category !== 'All' ? category : 'All Categories'})`,
+                    quantityUnit: `${expenses.length} Items`,
+                    totalAmount: totalFilteredAmount,
+                    paidAmount: totalApproved,
+                    dueAmount: Math.max(0, totalFilteredAmount - totalApproved),
+                    paymentMethod: paymentMethod !== 'All' ? paymentMethod : 'Mixed',
+                    deliveryStatus: 'Audited',
+                  },
+                });
+                setPdfDoc(res.document);
+              } catch (err: any) {
+                alert(err.message || 'Failed to generate Expense PDF');
+              } finally {
+                setIssuingPdf(false);
+              }
+            }}
+            className="flex items-center gap-1.5 rounded-xl border border-[#8b7dff]/35 bg-[#8b7dff]/15 px-3 py-1.5 text-xs font-semibold text-[#a59bff] hover:bg-[#8b7dff]/25 transition-all disabled:opacity-50"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>{issuingPdf ? 'Generating...' : 'PDF Report'}</span>
+          </button>
+
           <button
             onClick={handleExportCSV}
             className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-all shadow-sm"
@@ -189,6 +231,42 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
           <p className="text-[10px] text-slate-500 mt-0.5">City Bank & bKash</p>
         </div>
       </div>
+
+      {/* Module B: Expense & Burn Contour Analytics */}
+      <ContourLineChart
+        title={expenseChartMode === 'daily' ? 'Operational Cost & Burn Trajectory' : '24-Hour Expense Burn Profile'}
+        subtitle={
+          expenseChartMode === 'daily'
+            ? 'Total Cost vs Approved Outflow vs Pending Exposure'
+            : 'Hourly expense recording distribution (Asia/Dhaka)'
+        }
+        topLabel="Total Cost"
+        secondaryLabel="Approved & Paid"
+        baseLabel="Pending / Draft"
+        valueFormatter={(val) => formatCurrency(val)}
+        tickFormatter={bdtTickFormatter}
+        csvFilename={`module_b_expenses_${expenseChartMode}.csv`}
+        heightClassName="h-[260px]"
+        data={buildExpensesContourData(expenses, expenseChartMode)}
+        headerActions={
+          <div className="inline-flex rounded-full border border-white/12 bg-[#0d0f17]/90 p-0.5 text-[11px]">
+            {(['daily', 'hourly'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setExpenseChartMode(mode)}
+                className={`cursor-pointer rounded-full px-3 py-1 font-medium capitalize transition-colors ${
+                  expenseChartMode === mode
+                    ? 'bg-[#d4a338]/25 text-[#ebd08b]'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {mode === 'daily' ? 'Daily Burn' : 'Hourly (24h)'}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {/* Filter Bar */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 flex flex-wrap items-center justify-between gap-3">
@@ -391,6 +469,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
           moduleName="Expense"
         />
       )}
+      <OfficialDocumentModal document={pdfDoc} onClose={() => setPdfDoc(null)} />
     </div>
   );
 };

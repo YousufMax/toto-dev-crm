@@ -315,3 +315,67 @@ export interface EmployeePerformance {
   completionRate: number;
   recentProjects: string[];
 }
+
+export type OfficialDocumentStatus = 'Active' | 'Revoked' | 'Cancelled';
+
+export interface OfficialDocument {
+  id: string;
+  documentId: string;
+  verificationCode: string;
+  documentType: string;
+  documentTitle: string;
+  referenceOrderId?: string | null;
+  recipientName: string;
+  documentData: Record<string, any>;
+  issueDate: string;
+  expiryDate?: string | null;
+  status: OfficialDocumentStatus;
+  qrCode?: string | null;
+  issuedBy: string;
+  revokedAt?: string | null;
+  revokedReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  verificationCount?: number;
+}
+
+export interface DocumentVerificationLog {
+  id: number;
+  verificationCode: string;
+  documentId?: string | null;
+  resultStatus: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  verifiedAt: string;
+}
+
+export interface PublicVerificationResponse {
+  success: boolean;
+  verificationStatus: 'VALID' | 'INVALID' | 'REVOKED' | 'CANCELLED' | 'EXPIRED' | 'RATE_LIMITED' | 'ERROR';
+  verificationCode?: string;
+  message?: string;
+  document?: {
+    documentId: string;
+    verificationCode: string;
+    documentType: string;
+    documentTitle: string;
+    referenceOrderId?: string | null;
+    recipientName: string;
+    issueDate: string;
+    expiryDate?: string | null;
+    issuedBy: string;
+    status: OfficialDocumentStatus;
+    revokedAt?: string | null;
+    revokedReason?: string | null;
+    details?: {
+      serviceName?: string | null;
+      quantityUnit?: string | null;
+      totalAmount?: number | null;
+      paidAmount?: number | null;
+      dueAmount?: number | null;
+      paymentStatus?: string | null;
+      deliveryStatus?: string | null;
+      currency?: string;
+    };
+  };
+}

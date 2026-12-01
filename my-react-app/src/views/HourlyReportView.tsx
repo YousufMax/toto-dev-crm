@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Calendar, BarChart3, TrendingUp, Download } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { api } from '../api';
 import { HourlyReportItem } from '../types';
 import { formatCurrency, exportToCSV } from '../utils/formatters';
+import { ContourLineChart, ContourStationPoint } from '../components/ui/countour-line-chart';
 
 export const HourlyReportView: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().slice(0, 10));
@@ -112,28 +112,48 @@ export const HourlyReportView: React.FC = () => {
         </div>
       </div>
 
-      {/* Hourly Bar Chart */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-        <h3 className="text-sm font-bold text-white mb-1">Hourly Distribution Histogram</h3>
-        <p className="text-xs text-slate-400 mb-4">Volume per hourly slot for {selectedDate}</p>
-
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={hourlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="hour" stroke="#64748b" tick={{ fontSize: 11 }} tickFormatter={h => `${h}:00`} />
-              <YAxis stroke="#64748b" tick={{ fontSize: 11 }} />
-              <Tooltip 
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }}
-                formatter={(val: any) => formatCurrency(val)}
-              />
-              <Bar dataKey="sales" fill="#3b82f6" name="Sales" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="collections" fill="#10b981" name="Collections" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="expenses" fill="#f43f5e" name="Expenses" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      {/* Hourly Contour Chart */}
+      <ContourLineChart
+        title="Hourly Distribution Contour"
+        subtitle={`Volume per hourly slot for ${selectedDate}`}
+        baseLabel="Costs & Payouts"
+        topLabel="Sales Volume"
+        secondaryLabel="Collections"
+        valueFormatter={(val) => formatCurrency(val)}
+        tickFormatter={(val) =>
+          val >= 1_000_000
+            ? `৳${(val / 1_000_000).toFixed(1)}M`
+            : val >= 1_000
+            ? `৳${(val / 1_000).toFixed(val % 1_000 === 0 ? 0 : 1)}k`
+            : `৳${val}`
+        }
+        csvFilename={`hourly_contour_${selectedDate}.csv`}
+        heightClassName="h-[300px]"
+        data={hourlyData.map((h, idx, arr): ContourStationPoint => {
+          const costs = Number(h.expenses || 0) + Number(h.payouts || 0);
+          const collections = Number(h.collections || 0);
+          const sales = Number(h.sales || 0);
+          const top = Math.max(sales, collections, costs);
+          const prevTop =
+            idx > 0
+              ? Math.max(
+                  Number(arr[idx - 1].sales || 0),
+                  Number(arr[idx - 1].collections || 0),
+                  Number(arr[idx - 1].expenses || 0) + Number(arr[idx - 1].payouts || 0)
+                )
+              : top;
+          const slope = prevTop > 0 ? ((top - prevTop) / prevTop) * 100 : 0;
+          return {
+            sta: `${String(h.hour).padStart(2, '0')}:00`,
+            dist: Number(h.hour) || idx,
+            base: costs,
+            top,
+            secondary: collections,
+            slope,
+            morph: `${h.ordersCount || 0} orders`,
+          };
+        })}
+      />
 
       {/* Hourly Detail Data Table */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-sm">

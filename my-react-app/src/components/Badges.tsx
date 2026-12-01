@@ -13,8 +13,8 @@ export const PaymentBadge: React.FC<{ status: OrderPaymentStatus | string }> = (
   const style = styles[status] || 'bg-slate-500/10 text-slate-400 border-slate-500/20';
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${style}`}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 opacity-80" />
+    <span className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-medium border backdrop-blur-sm ${style}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 opacity-80 shrink-0" />
       {status}
     </span>
   );
@@ -35,7 +35,7 @@ export const DeliveryBadge: React.FC<{ status: OrderDeliveryStatus | string }> =
   const style = styles[status] || 'bg-slate-500/10 text-slate-400 border-slate-500/20';
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${style}`}>
+    <span className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-medium border backdrop-blur-sm ${style}`}>
       {status}
     </span>
   );
@@ -55,7 +55,7 @@ export const ApprovalBadge: React.FC<{ status: ExpenseApprovalStatus | PayoutApp
   const style = styles[status] || 'bg-slate-500/10 text-slate-400 border-slate-500/20';
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${style}`}>
+    <span className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-medium border backdrop-blur-sm ${style}`}>
       {status}
     </span>
   );
@@ -64,10 +64,10 @@ export const ApprovalBadge: React.FC<{ status: ExpenseApprovalStatus | PayoutApp
 export const SourceBadge: React.FC<{ source: 'Google Sheets' | 'Dashboard' | 'API' | string }> = ({ source }) => {
   const isSheets = source === 'Google Sheets';
   return (
-    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium ${
-      isSheets ? 'bg-emerald-950/40 text-emerald-300 border border-emerald-800/40' : 'bg-slate-800 text-slate-300 border border-slate-700/50'
+    <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-medium ${
+      isSheets ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20' : 'bg-white/[0.06] text-white/75 border border-white/10'
     }`}>
-      {isSheets && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />}
+      {isSheets && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse shrink-0" />}
       {source}
     </span>
   );

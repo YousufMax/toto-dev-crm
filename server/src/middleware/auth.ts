@@ -28,8 +28,12 @@ export function generateToken(user: User): string {
 
 // Extract authenticated user & role from token or headers via PostgreSQL
 export async function authenticate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  // Always allow unauthenticated auth routes (login, register, public user list)
-  if (req.path.startsWith('/api/auth') || req.path.startsWith('/auth')) {
+  // Always allow unauthenticated auth routes and public document verification routes
+  if (
+    req.path.startsWith('/api/auth') ||
+    req.path.startsWith('/auth') ||
+    req.path.startsWith('/api/verify')
+  ) {
     return next();
   }
 

@@ -9,14 +9,19 @@ import {
   CheckCircle,
   Clock,
   ArrowRight,
-  Trash2
+  Trash2,
+  FileText
 } from 'lucide-react';
-import { Payout, Order } from '../types';
+import { Payout, Order, OfficialDocument } from '../types';
+import { OfficialDocumentModal } from '../components/OfficialDocumentModal';
+import { getPublicVerifyUrl } from '../utils/documentCodes';
 import { PaymentBadge, DeliveryBadge, ApprovalBadge, SourceBadge } from '../components/Badges';
 import { formatCurrency, formatDate, exportToCSV } from '../utils/formatters';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
+import { ContourLineChart } from '../components/ui/countour-line-chart';
+import { bdtTickFormatter, buildPayoutsContourData } from '../utils/contourAnalytics';
 
 interface PayoutsViewProps {
   onOpenNewPayout: () => void;
@@ -41,6 +46,9 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [loading, setLoading] = useState(true);
   const [payoutToDelete, setPayoutToDelete] = useState<Payout | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<OfficialDocument | null>(null);
+  const [issuingPdf, setIssuingPdf] = useState(false);
+  const [payoutChartMode, setPayoutChartMode] = useState<'resource' | 'daily' | 'hourly'>('resource');
 
   // Filters
   const [search, setSearch] = useState('');
@@ -176,7 +184,41 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={issuingPdf}
+            onClick={async () => {
+              setIssuingPdf(true);
+              try {
+                const res = await api.createDocument({
+                  documentType: 'Payout Statement',
+                  documentTitle: `Official Resource Payout Statement (${payouts.length} Records)`,
+                  recipientName: worker !== 'All' ? worker : 'All Resource Workers',
+                  verifyBaseUrl: getPublicVerifyUrl('').replace(/\/verify\/?$/, ''),
+                  documentData: {
+                    serviceName: `Resource Payout Summary (${worker !== 'All' ? worker : 'All Members'})`,
+                    quantityUnit: `${payouts.length} Payouts`,
+                    totalAmount: totalAgreed,
+                    paidAmount: totalAdvance,
+                    dueAmount: totalDue,
+                    paymentMethod: 'Official Settlement',
+                    deliveryStatus: totalDue === 0 ? 'Settled' : 'Pending Balance',
+                  },
+                });
+                setPdfDoc(res.document);
+              } catch (err: any) {
+                alert(err.message || 'Failed to generate Payout PDF');
+              } finally {
+                setIssuingPdf(false);
+              }
+            }}
+            className="flex items-center gap-1.5 rounded-xl border border-[#8b7dff]/35 bg-[#8b7dff]/15 px-3 py-1.5 text-xs font-semibold text-[#a59bff] hover:bg-[#8b7dff]/25 transition-all disabled:opacity-50"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>{issuingPdf ? 'Generating...' : 'PDF Statement'}</span>
+          </button>
+
           <button
             onClick={handleExportCSV}
             className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-all shadow-sm"
@@ -196,7 +238,7 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
       </div>
 
       {/* Aggregate Cards */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
           <span className="text-[11px] text-slate-400 block">Total Agreed Payout</span>
           <span className="text-base font-bold text-amber-400">{formatCurrency(totalAgreed)}</span>
@@ -210,6 +252,44 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
           <span className="text-base font-bold text-rose-400">{formatCurrency(totalDue)}</span>
         </div>
       </div>
+
+      {/* Module C: Resource Payouts Contour Analytics */}
+      <ContourLineChart
+        title={
+          payoutChartMode === 'resource'
+            ? 'Resource Payout Distribution by Member'
+            : payoutChartMode === 'daily'
+            ? 'Resource Payout Trajectory'
+            : '24-Hour Payout Activity (Asia/Dhaka)'
+        }
+        subtitle="Agreed Payout vs Advance Disbursed vs Remaining Payable"
+        topLabel="Agreed Payout"
+        secondaryLabel="Advance Paid"
+        baseLabel="Due Payable"
+        valueFormatter={(val) => formatCurrency(val)}
+        tickFormatter={bdtTickFormatter}
+        csvFilename={`module_c_payouts_${payoutChartMode}.csv`}
+        heightClassName="h-[260px]"
+        data={buildPayoutsContourData(payouts, payoutChartMode)}
+        headerActions={
+          <div className="inline-flex rounded-full border border-white/12 bg-[#0d0f17]/90 p-0.5 text-[11px]">
+            {(['resource', 'daily', 'hourly'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setPayoutChartMode(mode)}
+                className={`cursor-pointer rounded-full px-3 py-1 font-medium capitalize transition-colors ${
+                  payoutChartMode === mode
+                    ? 'bg-[#d4a338]/25 text-[#ebd08b]'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {mode === 'resource' ? 'By Resource' : mode === 'daily' ? 'Daily' : 'Hourly (24h)'}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {/* Filter Bar */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 flex flex-wrap items-center justify-between gap-3">
@@ -479,6 +559,7 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
           </div>
         </div>
       )}
+      <OfficialDocumentModal document={pdfDoc} onClose={() => setPdfDoc(null)} />
     </div>
   );
 };

@@ -14,6 +14,8 @@ import { SettingsView } from './views/SettingsView';
 import { UsersView } from './views/UsersView';
 import { RolesView } from './views/RolesView';
 import { LoginView } from './views/LoginView';
+import { DocumentsView } from './views/DocumentsView';
+import { VerifyDocumentView } from './views/VerifyDocumentView';
 
 import { OrderDetailDrawer } from './components/OrderDetailDrawer';
 import { AddOrderModal } from './components/AddOrderModal';
@@ -29,6 +31,7 @@ function AppContent() {
   const { user: currentUser, isAuthenticated, isLoading: authLoading, switchUser, hasPermission } = useAuth();
 
   const [currentTab, setCurrentTab] = useState<NavigationTab>('dashboard');
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [users, setUsers] = useState<User[]>([]);
 
   // Orders, Expenses, Payouts cache for counts & selectors
@@ -102,6 +105,7 @@ function AppContent() {
       orders: 'orders',
       expenses: 'expenses',
       payouts: 'payouts',
+      documents: 'orders',
       employees: 'employees',
       relationships: 'orders',
       audit: 'audit',
@@ -184,6 +188,13 @@ function AppContent() {
     }
   };
 
+  // Public QR Document Verification Route (/verify or /verify/:code)
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  if (pathname.startsWith('/verify')) {
+    const code = decodeURIComponent(pathname.replace(/^\/verify\/?/, '').split('/')[0] || '');
+    return <VerifyDocumentView initialCode={code} />;
+  }
+
   // Loading Splash Screen while verifying auth token
   if (authLoading) {
     return (
@@ -216,7 +227,7 @@ function AppContent() {
   ));
 
   return (
-    <div className="min-h-screen bg-[var(--bg-app,#0b0f17)] text-[var(--text-main,#f8fafc)] flex flex-col antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--bg-app,#09090b)] text-[var(--text-main,#f2f2f4)] flex flex-col antialiased selection:bg-[#8b7dff] selection:text-white transition-colors duration-200">
       {/* Top Application Header */}
       <Navbar
         users={users}
@@ -229,6 +240,7 @@ function AppContent() {
         lastSyncedAt={lastSyncedAt}
         conflictsCount={conflictsCount}
         onOpenConflicts={() => setCurrentTab('settings')}
+        onToggleMobileMenu={() => setIsMobileSidebarOpen((v) => !v)}
       />
 
       {/* Main Workspace Frame */}
@@ -241,10 +253,12 @@ function AppContent() {
           ordersCount={orders.length}
           expensesCount={expensesCount}
           payoutsCount={payoutsCount}
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
         />
 
         {/* Center Main Stage Content */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 lg:p-8">
           {currentTab === 'dashboard' && (
             <DashboardView
               onSelectOrder={order => setSelectedOrderId(order.id)}
@@ -286,6 +300,8 @@ function AppContent() {
               refreshTrigger={refreshKey}
             />
           )}
+
+          {currentTab === 'documents' && <DocumentsView />}
 
           {currentTab === 'employees' && (
             <EmployeesView

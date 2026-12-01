@@ -13,7 +13,8 @@ import {
   LogOut,
   User as UserIcon,
   Shield,
-  Key
+  Key,
+  Menu
 } from 'lucide-react';
 import { User } from '../types';
 import { useTheme } from '../context/ThemeContext';
@@ -31,6 +32,7 @@ interface NavbarProps {
   lastSyncedAt?: string;
   conflictsCount: number;
   onOpenConflicts: () => void;
+  onToggleMobileMenu?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -44,6 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   lastSyncedAt,
   conflictsCount,
   onOpenConflicts,
+  onToggleMobileMenu,
 }) => {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const { logout } = useAuth();
@@ -94,22 +97,32 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-800 bg-slate-950/80 px-4 md:px-6 backdrop-blur-md">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-white/[0.07] bg-[#09090b]/90 px-4 md:px-6 backdrop-blur-xl">
       {/* Brand & Workspace Title */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        {onToggleMobileMenu && (
+          <button
+            type="button"
+            onClick={onToggleMobileMenu}
+            aria-label="Toggle Navigation Menu"
+            className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#111113] text-white/80 hover:text-white flex-shrink-0"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        )}
         <img
           src="https://cdn.jsdelivr.net/gh/YousufMax/image-server-001@main/toto%20new%20new%20logo.jpg"
           alt="TOTO Development Logo"
-          className="h-9 w-9 rounded-xl object-cover border border-slate-700/50 shadow-md shadow-blue-500/10 flex-shrink-0"
+          className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl object-cover border border-white/10 shadow-md shadow-[#8b7dff]/10 flex-shrink-0"
         />
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-sm font-bold tracking-tight text-white">TOTO Development</h1>
-            <span className="hidden sm:inline-block rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-blue-400 border border-blue-500/20">
+            <h1 className="text-xs sm:text-sm font-bold tracking-tight text-[#f2f2f4] truncate">TOTO Development</h1>
+            <span className="hidden sm:inline-block rounded-full bg-[#8b7dff]/15 px-2 py-0.5 text-[10px] font-semibold text-[#8b7dff] border border-[#8b7dff]/25">
               OPERATIONS OS
             </span>
           </div>
-          <p className="text-[11px] text-slate-400">Business, Sales & Financial Control</p>
+          <p className="hidden sm:block text-[11px] text-[#f2f2f4]/50">Business, Sales & Financial Control</p>
         </div>
       </div>
 
@@ -117,7 +130,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="flex-1 max-w-md mx-4 hidden md:block">
         <button
           onClick={onOpenSearch}
-          className="flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-400 hover:border-slate-700 hover:text-slate-200 transition-colors shadow-inner"
+          className="flex w-full items-center justify-between rounded-[12px] border border-white/[0.08] bg-[#111113] px-3 py-1.5 text-xs text-[#f2f2f4]/55 hover:border-white/15 hover:text-[#f2f2f4] transition-colors shadow-inner"
         >
           <div className="flex items-center gap-2">
             <Search className="h-3.5 w-3.5 text-slate-500" />
