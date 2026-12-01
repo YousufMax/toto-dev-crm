@@ -797,43 +797,190 @@ function CosmicStarfield() {
   );
 }
 
-export const DEFAULT_ASTRONAUT_IMAGE =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" fill="none">
-  <defs>
-    <radialGradient id="glow" cx="50%" cy="45%" r="50%">
-      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.35"/>
-      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="suit" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f8fafc"/>
-      <stop offset="100%" stop-color="#cbd5e1"/>
-    </linearGradient>
-    <linearGradient id="visor" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1e1b4b"/>
-      <stop offset="50%" stop-color="#312e81"/>
-      <stop offset="100%" stop-color="#0f172a"/>
-    </linearGradient>
-  </defs>
-  <circle cx="120" cy="135" r="110" fill="url(#glow)"/>
-  <rect x="76" y="132" width="88" height="86" rx="28" fill="url(#suit)"/>
-  <rect x="64" y="138" width="22" height="58" rx="11" transform="rotate(14 64 138)" fill="#e2e8f0"/>
-  <rect x="154" y="138" width="22" height="58" rx="11" transform="rotate(-14 154 138)" fill="#e2e8f0"/>
-  <rect x="86" y="206" width="26" height="48" rx="13" fill="#cbd5e1"/>
-  <rect x="128" y="206" width="26" height="48" rx="13" fill="#cbd5e1"/>
-  <rect x="96" y="152" width="48" height="32" rx="8" fill="#475569"/>
-  <circle cx="108" cy="168" r="5" fill="#38bdf8"/>
-  <circle cx="122" cy="168" r="5" fill="#a855f7"/>
-  <circle cx="134" cy="168" r="4" fill="#34d399"/>
-  <circle cx="120" cy="86" r="48" fill="url(#suit)"/>
-  <rect x="84" y="58" width="72" height="54" rx="26" fill="url(#visor)" stroke="#94a3b8" stroke-width="4"/>
-  <path d="M96 72 C106 64, 124 64, 134 72" stroke="#818cf8" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
-</svg>`);
+export const DEFAULT_ASTRONAUT_IMAGE = "";
+
+function SpaceRobotMascot({ className, isFocused }: { className?: string; isFocused?: boolean }) {
+  return (
+    <motion.div
+      className={cn("relative flex items-center justify-center select-none", className)}
+      animate={{ y: [0, -8, 0] }}
+      transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+    >
+      {/* Ambient orbital halo */}
+      <div className="pointer-events-none absolute inset-2 rounded-full bg-gradient-to-tr from-violet-600/30 via-indigo-500/20 to-cyan-400/25 blur-2xl" />
+
+      <svg
+        viewBox="0 0 260 280"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="relative z-10 w-full h-full drop-shadow-[0_18px_40px_rgba(139,92,246,0.38)]"
+        aria-label="TOTO AI Space Robot"
+      >
+        <defs>
+          <linearGradient id="botShell" x1="40" y1="30" x2="220" y2="250" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="55%" stopColor="#e2e8f0" />
+            <stop offset="100%" stopColor="#94a3b8" />
+          </linearGradient>
+          <linearGradient id="botDark" x1="60" y1="60" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#0f172a" />
+            <stop offset="50%" stopColor="#1e1b4b" />
+            <stop offset="100%" stopColor="#020617" />
+          </linearGradient>
+          <linearGradient id="botAccent" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#8b5cf6" />
+            <stop offset="100%" stopColor="#38bdf8" />
+          </linearGradient>
+          <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.95" />
+            <stop offset="60%" stopColor="#8b5cf6" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Orbital Ring */}
+        <ellipse
+          cx="130"
+          cy="148"
+          rx="106"
+          ry="28"
+          transform="rotate(-14 130 148)"
+          stroke="url(#botAccent)"
+          strokeOpacity="0.35"
+          strokeWidth="2"
+          strokeDasharray="6 6"
+        />
+
+        {/* Antenna */}
+        <line x1="130" y1="42" x2="130" y2="22" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
+        <motion.circle
+          cx="130"
+          cy="18"
+          r="6"
+          fill="#38bdf8"
+          animate={{ opacity: [0.6, 1, 0.6], scale: [0.95, 1.15, 0.95] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        />
+
+        {/* Ear Pods */}
+        <rect x="46" y="76" width="16" height="38" rx="8" fill="#64748b" />
+        <rect x="198" y="76" width="16" height="38" rx="8" fill="#64748b" />
+        <rect x="49" y="84" width="4" height="22" rx="2" fill="#38bdf8" />
+        <rect x="207" y="84" width="4" height="22" rx="2" fill="#8b5cf6" />
+
+        {/* Robot Head */}
+        <rect x="60" y="42" width="140" height="102" rx="40" fill="url(#botShell)" />
+        {/* Visor */}
+        <rect
+          x="74"
+          y="58"
+          width="112"
+          height="66"
+          rx="26"
+          fill="url(#botDark)"
+          stroke="#475569"
+          strokeWidth="3"
+        />
+        {/* Visor Glass Reflection */}
+        <path
+          d="M88 70 C106 62, 146 62, 166 70"
+          stroke="#ffffff"
+          strokeOpacity="0.22"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+
+        {/* Animated Glowing Eyes */}
+        <motion.g
+          animate={{
+            scaleY: isFocused ? [1, 0.85, 1] : [1, 1, 0.1, 1, 1],
+          }}
+          transition={{
+            duration: isFocused ? 1.8 : 4.5,
+            repeat: Infinity,
+            times: isFocused ? [0, 0.5, 1] : [0, 0.46, 0.49, 0.52, 1],
+          }}
+          style={{ transformOrigin: "130px 90px" }}
+        >
+          <rect x="96" y="79" width="18" height="22" rx="9" fill="#38bdf8" />
+          <rect x="146" y="79" width="18" height="22" rx="9" fill="#38bdf8" />
+          <circle cx="102" cy="86" r="3" fill="#ffffff" />
+          <circle cx="152" cy="86" r="3" fill="#ffffff" />
+        </motion.g>
+
+        {/* Friendly Smile Wave */}
+        <path
+          d="M118 110 Q130 116 142 110"
+          stroke="#a78bfa"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          opacity="0.85"
+        />
+
+        {/* Neck Connector */}
+        <rect x="112" y="142" width="36" height="14" rx="6" fill="#475569" />
+
+        {/* Left & Right Floating Arms */}
+        <motion.rect
+          x="44"
+          y="162"
+          width="24"
+          height="62"
+          rx="12"
+          transform="rotate(14 44 162)"
+          fill="url(#botShell)"
+          animate={{ rotate: [12, 18, 12] }}
+          transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.rect
+          x="192"
+          y="162"
+          width="24"
+          height="62"
+          rx="12"
+          transform="rotate(-14 192 162)"
+          fill="url(#botShell)"
+          animate={{ rotate: [-12, -18, -12] }}
+          transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
+        />
+
+        {/* Torso */}
+        <rect x="74" y="154" width="112" height="92" rx="34" fill="url(#botShell)" />
+        {/* Chest Telemetry Panel */}
+        <rect x="92" y="172" width="76" height="48" rx="16" fill="#0f172a" stroke="#334155" strokeWidth="2.5" />
+        <circle cx="130" cy="196" r="22" fill="url(#coreGlow)" />
+        <motion.circle
+          cx="130"
+          cy="196"
+          r="10"
+          fill="url(#botAccent)"
+          animate={{ scale: [0.92, 1.1, 0.92] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "130px 196px" }}
+        />
+        <circle cx="105" cy="184" r="3" fill="#34d399" />
+        <circle cx="155" cy="184" r="3" fill="#a855f7" />
+
+        {/* Hover Thruster Shadow */}
+        <motion.ellipse
+          cx="130"
+          cy="264"
+          rx="42"
+          ry="8"
+          fill="#8b5cf6"
+          fillOpacity="0.28"
+          animate={{ rx: [38, 46, 38], opacity: [0.22, 0.36, 0.22] }}
+          transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </svg>
+    </motion.div>
+  );
+}
 
 export function SpaceLogin({
   title = "Welcome Back",
   subtitle = "Sign in to access your mission control",
-  astronautSrc = DEFAULT_ASTRONAUT_IMAGE,
+  astronautSrc,
   onSubmit,
   onForgotPassword,
   onSignUp,
@@ -848,6 +995,7 @@ export function SpaceLogin({
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -870,53 +1018,82 @@ export function SpaceLogin({
   return (
     <div
       className={cn(
-        "relative min-h-screen w-full overflow-hidden bg-[#05060f] text-white flex items-center justify-center p-4 sm:p-6",
+        "relative min-h-dvh w-full overflow-y-auto overflow-x-hidden bg-[#05060f] text-white flex items-center justify-center px-3 py-5 sm:p-6",
         className
       )}
     >
       <CosmicStarfield />
 
       {/* Nebula ambient glows */}
-      <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-purple-700/20 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+      <div className="pointer-events-none fixed -top-32 -left-32 h-80 w-80 sm:h-96 sm:w-96 rounded-full bg-purple-700/20 blur-[120px]" />
+      <div className="pointer-events-none fixed -bottom-32 -right-32 h-80 w-80 sm:h-96 sm:w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
 
       {/* Floating decorative stars */}
-      <SparkleStar className="top-[14%] left-[12%] h-6 w-6 text-purple-300/60 animate-pulse" />
-      <SparkleStar className="top-[22%] right-[16%] h-4 w-4 text-sky-300/60 animate-pulse" />
-      <SparkleStar className="bottom-[18%] left-[20%] h-5 w-5 text-indigo-300/50 animate-pulse" />
+      <SparkleStar className="hidden sm:block top-[14%] left-[12%] h-6 w-6 text-purple-300/60 animate-pulse" />
+      <SparkleStar className="hidden sm:block top-[22%] right-[16%] h-4 w-4 text-sky-300/60 animate-pulse" />
+      <SparkleStar className="hidden sm:block bottom-[18%] left-[20%] h-5 w-5 text-indigo-300/50 animate-pulse" />
 
       <motion.div
-        initial={{ opacity: 0, y: 18, scale: 0.98 }}
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 rounded-3xl border border-white/15 bg-white/[0.04] backdrop-blur-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+        transition={{ duration: 0.45, ease: "easeOut" }}
+        className="relative z-10 w-full max-w-[440px] md:max-w-4xl grid grid-cols-1 md:grid-cols-2 rounded-2xl sm:rounded-3xl border border-white/15 bg-white/[0.045] backdrop-blur-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden my-auto"
       >
-        {/* Left Visual Panel */}
-        <div className="relative hidden md:flex flex-col items-center justify-center p-8 bg-gradient-to-br from-indigo-950/60 via-purple-950/40 to-slate-950/70 border-r border-white/10">
-          <motion.img
-            src={astronautSrc}
-            alt="Astronaut"
-            className="w-56 h-56 object-contain drop-shadow-[0_12px_35px_rgba(139,92,246,0.35)]"
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <div className="mt-6 text-center space-y-2 max-w-xs">
+        {/* Mobile Top Showcase Header (Visible on < md) */}
+        <div className="flex md:hidden items-center gap-3.5 px-5 pt-5 pb-4 bg-gradient-to-r from-indigo-950/70 via-purple-950/50 to-slate-950/70 border-b border-white/10">
+          {astronautSrc ? (
+            <img src={astronautSrc} alt="TOTO AI Robot" className="h-16 w-16 object-contain shrink-0" />
+          ) : (
+            <SpaceRobotMascot className="h-16 w-16 shrink-0" isFocused={isFocused} />
+          )}
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-2 py-0.5 text-[10px] font-semibold text-purple-200 mb-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              OPERATIONS OS
+            </div>
+            <h2 className="text-sm font-bold tracking-tight text-white truncate">
+              TOTO Development CRM
+            </h2>
+            <p className="text-[11px] text-slate-300/80 leading-snug">
+              Orders, payouts, expenses &amp; analytics
+            </p>
+          </div>
+        </div>
+
+        {/* Desktop Left Visual Panel (Visible on md+) */}
+        <div className="relative hidden md:flex flex-col items-center justify-center p-8 lg:p-10 bg-gradient-to-br from-indigo-950/60 via-purple-950/40 to-slate-950/70 border-r border-white/10">
+          {astronautSrc ? (
+            <motion.img
+              src={astronautSrc}
+              alt="TOTO AI Robot"
+              className="w-56 h-56 object-contain drop-shadow-[0_12px_35px_rgba(139,92,246,0.35)]"
+              animate={{ y: [0, -10, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            />
+          ) : (
+            <SpaceRobotMascot className="w-56 h-60" isFocused={isFocused} />
+          )}
+          <div className="mt-4 text-center space-y-2 max-w-xs">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-purple-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              TOTO OPERATIONS OS
+            </div>
             <h2 className="text-lg font-semibold tracking-wide text-white/95">
               TOTO Dev CRM
             </h2>
             <p className="text-xs text-slate-300/80 leading-relaxed">
-              Manage orders, payouts, expenses, and analytics from one unified workspace.
+              Manage orders, payouts, expenses, official documents, and analytics from one unified workspace.
             </p>
           </div>
         </div>
 
         {/* Right Form Panel */}
-        <div className="p-6 sm:p-10 flex flex-col justify-center">
-          <div className="mb-6">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        <div className="p-5 sm:p-8 lg:p-10 flex flex-col justify-center min-w-0">
+          <div className="mb-5 sm:mb-6">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white">
               {title}
             </h1>
-            <p className="mt-1.5 text-sm text-slate-300/80">{subtitle}</p>
+            <p className="mt-1 text-xs sm:text-sm text-slate-300/80">{subtitle}</p>
           </div>
 
           <AnimatePresence>
@@ -932,7 +1109,7 @@ export function SpaceLogin({
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-slate-200/90">
                 Email or Username
@@ -941,9 +1118,12 @@ export function SpaceLogin({
                 type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
                 placeholder="you@example.com"
                 autoComplete="username"
                 disabled={isLoading}
+                className="text-base sm:text-[15px]"
               />
             </div>
 
@@ -966,14 +1146,17 @@ export function SpaceLogin({
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
                 placeholder="••••••••"
                 autoComplete="current-password"
                 disabled={isLoading}
+                className="text-base sm:text-[15px]"
                 rightElement={
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="text-slate-300/70 hover:text-white transition-colors"
+                    className="text-slate-300/70 hover:text-white transition-colors p-1"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -982,11 +1165,11 @@ export function SpaceLogin({
               />
             </div>
 
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center justify-between pt-0.5">
               <button
                 type="button"
                 onClick={() => setRememberMe((prev) => !prev)}
-                className="flex items-center gap-2 text-xs text-slate-300 hover:text-white transition-colors"
+                className="flex items-center gap-2 text-xs text-slate-300 hover:text-white transition-colors py-1"
               >
                 <span
                   className={cn(
@@ -1010,7 +1193,7 @@ export function SpaceLogin({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600/90 to-indigo-600/90 hover:from-purple-500 hover:to-indigo-500 text-sm font-semibold text-white shadow-lg shadow-purple-900/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600/90 to-indigo-600/90 hover:from-purple-500 hover:to-indigo-500 text-sm font-semibold text-white shadow-lg shadow-purple-900/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isLoading ? (
                   <>
