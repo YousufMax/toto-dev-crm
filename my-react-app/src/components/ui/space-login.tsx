@@ -1034,9 +1034,9 @@ export function SpaceLogin({
       <SparkleStar className="hidden sm:block bottom-[18%] left-[20%] h-5 w-5 text-indigo-300/50 animate-pulse" />
 
       <motion.div
-        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        initial={{ opacity: 1, y: 0, scale: 1 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
         className="relative z-10 w-full max-w-[440px] md:max-w-4xl grid grid-cols-1 md:grid-cols-2 rounded-2xl sm:rounded-3xl border border-white/15 bg-white/[0.045] backdrop-blur-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden my-auto"
       >
         {/* Mobile Top Showcase Header (Visible on < md) */}
