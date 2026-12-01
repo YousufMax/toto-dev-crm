@@ -7,7 +7,6 @@ export const COMPANY_INFO = {
   address: 'Mou Market, 3rd Floor, Boyra, Sonadanga, Khulna, Bangladesh.',
   signatory: 'TOTO DEVELOPMENT TEAM',
   logoUrl: 'https://cdn.jsdelivr.net/gh/YousufMax/image-server-001@main/toto%20new%20new%20logo.jpg',
-  defaultPublicUrl: 'https://totodev.com',
 } as const;
 
 let cachedLogoDataUrl: string | null = null;
@@ -40,20 +39,17 @@ export async function loadCompanyLogoDataUrl(): Promise<string | null> {
 }
 
 /**
- * Returns the public verification URL for QR encoding.
- * Never outputs localhost/127.0.0.1 in generated documents.
+ * Returns the dynamic public verification URL for QR encoding
+ * using the actual hosted domain where the app is running.
  */
 export function getPublicVerifyUrl(verificationCode: string): string {
   const envUrl = (import.meta as any).env?.VITE_PUBLIC_APP_URL as string | undefined;
-  let base: string = COMPANY_INFO.defaultPublicUrl;
+  let base = '';
 
-  if (envUrl && envUrl.trim() && !/localhost|127\.0\.0\.1/i.test(envUrl)) {
+  if (envUrl && envUrl.trim()) {
     base = envUrl.trim().replace(/\/+$/, '');
-  } else if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host && !/localhost|127\.0\.0\.1/i.test(host)) {
-      base = window.location.origin.replace(/\/+$/, '');
-    }
+  } else if (typeof window !== 'undefined' && window.location?.origin) {
+    base = window.location.origin.replace(/\/+$/, '');
   }
 
   return `${base}/verify/${encodeURIComponent(verificationCode.trim())}`;

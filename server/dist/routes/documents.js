@@ -40,11 +40,14 @@ documentsRouter.post('/', async (req, res) => {
             });
             return;
         }
+        const forwardedProto = req.headers['x-forwarded-proto']?.split(',')[0]?.trim();
+        const forwardedHost = req.headers['x-forwarded-host']?.split(',')[0]?.trim();
+        const requestBaseUrl = `${forwardedProto || req.protocol}://${forwardedHost || req.get('host')}`;
         const originHeader = req.headers.origin || '';
-        const isLocalOrigin = /localhost|127\.0\.0\.1/i.test(originHeader);
-        const resolvedBaseUrl = (typeof verifyBaseUrl === 'string' && verifyBaseUrl.trim() && !/localhost|127\.0\.0\.1/i.test(verifyBaseUrl))
-            ? verifyBaseUrl.trim()
-            : process.env.PUBLIC_APP_URL || (!isLocalOrigin && originHeader ? originHeader : 'https://totodev.com');
+        const resolvedBaseUrl = (typeof verifyBaseUrl === 'string' && verifyBaseUrl.trim()) ||
+            process.env.PUBLIC_APP_URL ||
+            originHeader ||
+            requestBaseUrl;
         const doc = await postgresDocsRepo.createDocument({
             documentType: String(documentType).trim(),
             documentTitle: String(documentTitle).trim(),
