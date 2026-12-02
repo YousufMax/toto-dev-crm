@@ -18,8 +18,10 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "googleapis": "^144.0.0",
+    "iconv-lite": "^0.7.3",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.23.1",
+    "pngjs": "^7.0.0",
     "qrcode": "^1.5.4",
     "typescript": "^5.7.2"
   },

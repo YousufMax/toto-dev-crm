@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "TOTO CRM",
+    "slug": "toto-crm-mobile",
+    "scheme": "totocrm",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#09090b",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.totodev.crm",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Scan QR and Code 128 barcodes to verify official TOTO documents.",
+        "NSLocationWhenInUseUsageDescription": "Verify office location during attendance check-in and check-out."
+      }
+    },
+    "android": {
+      "package": "com.totodev.crm",
+      "adaptiveIcon": {
+        "backgroundColor": "#09090b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-router"
+    ]
+  }
+}

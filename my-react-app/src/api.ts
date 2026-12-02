@@ -352,4 +352,42 @@ export const api = {
     const res = await fetch(`${API_BASE}/api/verify/${encodeURIComponent(verificationCode.trim())}`);
     return res.json();
   },
+
+  // HR, Attendance, Leaves, Policies & Mobile Devices
+  getAttendanceOverview: (date?: string) =>
+    request<{ workDate: string; stats: any; employees: any[] }>(
+      `/api/attendance/admin/overview${date ? `?date=${date}` : ''}`
+    ),
+  getAllLeaves: () => request<{ leaves: any[] }>('/api/leaves?scope=all'),
+  approveLeave: (id: string, comment?: string) =>
+    request<{ leave: any }>(`/api/leaves/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
+    }),
+  rejectLeave: (id: string, comment?: string) =>
+    request<{ leave: any }>(`/api/leaves/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
+    }),
+  getAttendanceCorrections: () => request<{ corrections: any[] }>('/api/attendance/corrections'),
+  reviewAttendanceCorrection: (id: string, status: 'Approved' | 'Rejected', comment?: string) =>
+    request<{ correction: any }>(`/api/attendance/corrections/${id}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ status, comment }),
+    }),
+  getShifts: () => request<{ shifts: any[] }>('/api/hr/shifts'),
+  createShift: (payload: any) =>
+    request<{ shift: any }>('/api/hr/shifts', { method: 'POST', body: JSON.stringify(payload) }),
+  getHolidays: () => request<{ holidays: any[] }>('/api/hr/holidays'),
+  createHoliday: (payload: any) =>
+    request<{ holiday: any }>('/api/hr/holidays', { method: 'POST', body: JSON.stringify(payload) }),
+  getOvertime: () => request<{ overtime: any[] }>('/api/hr/overtime'),
+  approveOvertime: (id: string) =>
+    request<{ record: any }>(`/api/hr/overtime/${id}/approve`, { method: 'POST' }),
+  getHRPolicies: () => request<{ policies: any }>('/api/hr/policies'),
+  updateHRPolicies: (payload: any) =>
+    request<{ policies: any }>('/api/hr/policies', { method: 'PUT', body: JSON.stringify(payload) }),
+  getMobileDevices: () => request<{ devices: any[] }>('/api/mobile/devices'),
+  revokeMobileDevice: (id: string) =>
+    request<{ message: string }>(`/api/mobile/devices/${id}/revoke`, { method: 'POST' }),
 };

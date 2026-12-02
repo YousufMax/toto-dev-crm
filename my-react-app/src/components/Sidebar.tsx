@@ -25,6 +25,7 @@ export type NavigationTab =
   | 'payouts'
   | 'documents'
   | 'employees'
+  | 'hr'
   | 'relationships'
   | 'audit'
   | 'users'
@@ -117,6 +118,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Employee Directory',
       icon: <UserCheck className="h-4 w-4" />,
       visible: canEmployees,
+    },
+    {
+      id: 'hr' as NavigationTab,
+      label: 'HR & Attendance',
+      icon: <Clock className="h-4 w-4" />,
+      visible: canEmployees || canDashboard,
     },
     {
       id: 'relationships' as NavigationTab,

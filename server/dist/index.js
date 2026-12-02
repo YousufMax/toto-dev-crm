@@ -17,10 +17,15 @@ import { rolesRouter } from './routes/roles.js';
 import { employeesRouter } from './routes/employees.js';
 import { documentsRouter } from './routes/documents.js';
 import { verifyRouter } from './routes/verify.js';
+import { mobileAuthRouter } from './routes/mobileAuth.js';
+import { attendanceRouter } from './routes/attendance.js';
+import { leavesRouter } from './routes/leaves.js';
+import { hrRouter } from './routes/hr.js';
 import { authenticate } from './middleware/auth.js';
 import { postgresAuthRepo } from './db/authRepo.js';
 import { postgresBusinessRepo } from './db/businessRepo.js';
 import { postgresDocsRepo } from './db/documentsRepo.js';
+import { postgresHRRepo } from './db/hrRepo.js';
 import { query } from './db/postgres.js';
 import { store, DEFAULT_ROLES, DEFAULT_EMPLOYEES, DEFAULT_USERS } from './db/store.js';
 import { googleSheetsService } from './services/sheets.js';
@@ -100,6 +105,10 @@ app.use('/api/telegram', telegramRouter);
 app.use('/api/audit', auditRouter);
 app.use('/api/documents', documentsRouter);
 app.use('/api/verify', verifyRouter);
+app.use('/api/mobile', mobileAuthRouter);
+app.use('/api/attendance', attendanceRouter);
+app.use('/api/leaves', leavesRouter);
+app.use('/api/hr', hrRouter);
 // Serve static frontend files if built
 const clientDistPath = path.resolve(__dirname, '../../my-react-app/dist');
 app.use(express.static(clientDistPath));
@@ -136,6 +145,8 @@ app.listen(PORT, async () => {
         await postgresBusinessRepo.initSchema();
         // Initialize Official Documents & Verification Logs tables
         await postgresDocsRepo.initSchema();
+        // Initialize HR, Attendance, Leave & Mobile Device tables
+        await postgresHRRepo.initSchema();
         // Sync deleted records tombstone registry from PostgreSQL into store memory
         await store.syncDeletedRecordsFromDb();
         // Sync active business records from PostgreSQL into store memory

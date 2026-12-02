@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import { postgresAuthRepo } from '../db/authRepo.js';
 import { store } from '../db/store.js';
 const JWT_SECRET = process.env.JWT_SECRET || 'toto-crm-super-secure-jwt-secret-key-2026';
-export function generateToken(user) {
+export function generateToken(user, sessionId, expiresIn = '30d') {
     return jwt.sign({
         id: user.id,
         username: user.username,
@@ -10,14 +10,63 @@ export function generateToken(user) {
         role: user.role,
         roleId: user.roleId,
         isPrimarySuperAdmin: Boolean(user.isPrimarySuperAdmin),
-    }, JWT_SECRET, { expiresIn: '30d' });
+        ...(sessionId ? { sid: sessionId } : {}),
+    }, JWT_SECRET, { expiresIn: expiresIn });
+}
+/**
+ * Strict Bearer JWT middleware for Mobile & HR endpoints.
+ * Never falls back to Primary Super Admin.
+ */
+export async function requireStrictAuth(req, res, next) {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ success: false, message: 'Authentication token required.' });
+    }
+    const token = authHeader.slice(7).trim();
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const user = await postgresAuthRepo.getUserById(decoded.id);
+        if (!user) {
+            return res.status(401).json({ success: false, message: 'Invalid user session.' });
+        }
+        if (user.status === 'Inactive' && !user.isPrimarySuperAdmin) {
+            return res.status(403).json({
+                success: false,
+                message: 'Your account has been deactivated. Please contact your administrator.',
+            });
+        }
+        // Check if mobile session was remotely revoked
+        if (decoded.sid) {
+            const { query } = await import('../db/postgres.js');
+            const devRes = await query('SELECT revoked_at FROM mobile_devices WHERE id = $1 AND user_id = $2', [decoded.sid, user.id]);
+            if (devRes.rows.length > 0 && devRes.rows[0].revoked_at) {
+                return res.status(401).json({
+                    success: false,
+                    message: 'This device session has been revoked. Please sign in again.',
+                });
+            }
+        }
+        req.user = user;
+        const role = (await postgresAuthRepo.getRoleById(user.roleId)) ||
+            (await postgresAuthRepo.getRoleByName(user.role)) ||
+            store.getRoles().find((r) => r.id === user.roleId || r.name === user.role);
+        req.role = role || store.getRoles()[0];
+        next();
+    }
+    catch (err) {
+        return res.status(401).json({
+            success: false,
+            message: err?.name === 'TokenExpiredError' ? 'Session expired.' : 'Invalid authentication token.',
+        });
+    }
 }
 // Extract authenticated user & role from token or headers via PostgreSQL
 export async function authenticate(req, res, next) {
     // Always allow unauthenticated auth routes and public document verification routes
     if (req.path.startsWith('/api/auth') ||
         req.path.startsWith('/auth') ||
-        req.path.startsWith('/api/verify')) {
+        req.path.startsWith('/api/verify') ||
+        req.path.startsWith('/api/mobile/auth')) {
         return next();
     }
     try {

@@ -16,6 +16,7 @@ import { RolesView } from './views/RolesView';
 import { LoginView } from './views/LoginView';
 import { DocumentsView } from './views/DocumentsView';
 import { VerifyDocumentView } from './views/VerifyDocumentView';
+import { HRControlView } from './views/HRControlView';
 
 import { OrderDetailDrawer } from './components/OrderDetailDrawer';
 import { AddOrderModal } from './components/AddOrderModal';
@@ -107,6 +108,7 @@ function AppContent() {
       payouts: 'payouts',
       documents: 'orders',
       employees: 'employees',
+      hr: 'employees',
       relationships: 'orders',
       audit: 'audit',
       users: 'users',
@@ -308,6 +310,8 @@ function AppContent() {
               onSelectOrderById={id => setSelectedOrderId(id)}
             />
           )}
+
+          {currentTab === 'hr' && <HRControlView />}
 
           {currentTab === 'relationships' && (
             <div className="space-y-4">
